@@ -30,6 +30,10 @@
             android:name=".TrackerWebViewActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".DockSettingsActivity"
+            android:exported="false" />
+
         <service
             android:name=".NotchOverlayService"
             android:enabled="true"

@@ -19,6 +19,7 @@ class KukoAvatarView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var state: NotchOverlayService.MascotState = NotchOverlayService.MascotState.IDLE
+    private var customAccentColor: Int = Color.parseColor("#7AD6FF")
 
     private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -45,7 +46,7 @@ class KukoAvatarView @JvmOverloads constructor(
     private val frameRunnable = object : Runnable {
         override fun run() {
             invalidate()
-            postDelayed(this, 33L) // ~30fps smooth lightweight animation
+            postDelayed(this, 33L)
         }
     }
 
@@ -67,6 +68,13 @@ class KukoAvatarView @JvmOverloads constructor(
         }
     }
 
+    fun setCustomAccentColor(color: Int) {
+        if (customAccentColor != color) {
+            customAccentColor = color
+            invalidate()
+        }
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -75,7 +83,6 @@ class KukoAvatarView @JvmOverloads constructor(
         val cx = width * 0.5f
         val cy = height * 0.5f
 
-        // Update blink & look timers
         if (nowMs >= nextBlinkMs) {
             blinkEndMs = nowMs + 130L
             nextBlinkMs = nowMs + 2400L + Random.nextLong(2200L)
@@ -155,7 +162,6 @@ class KukoAvatarView @JvmOverloads constructor(
             }
 
             NotchOverlayService.MascotState.WATCHFUL -> {
-                val color = Color.parseColor("#7AD6FF")
                 drawGlowingEyes(
                     canvas = canvas,
                     cx = cx,
@@ -163,14 +169,14 @@ class KukoAvatarView @JvmOverloads constructor(
                     eyeSpacing = eyeSpacing,
                     eyeW = eyeW,
                     eyeH = if (isBlinking) dp(1.4f) else eyeH,
-                    color = color,
+                    color = customAccentColor,
                     slantAngleDeg = 0f,
                     lookX = sin(nowSec * 1.8f) * dp(2.2f)
                 )
             }
 
-            NotchOverlayService.MascotState.IDLE -> {
-                val color = Color.parseColor("#7AD6FF")
+            NotchOverlayService.MascotState.IDLE,
+            NotchOverlayService.MascotState.EXPANDED_DASHBOARD -> {
                 drawGlowingEyes(
                     canvas = canvas,
                     cx = cx,
@@ -178,7 +184,7 @@ class KukoAvatarView @JvmOverloads constructor(
                     eyeSpacing = eyeSpacing,
                     eyeW = eyeW,
                     eyeH = if (isBlinking) dp(1.3f) else eyeH,
-                    color = color,
+                    color = customAccentColor,
                     slantAngleDeg = 0f,
                     lookX = lookOffsetX
                 )
@@ -214,7 +220,6 @@ class KukoAvatarView @JvmOverloads constructor(
                 canvas.rotate(sign * slantAngleDeg, ex, cy)
             }
 
-            // Soft outer glow
             eyeRect.set(
                 ex - eyeW * 0.5f - dp(1.8f),
                 cy - eyeH * 0.5f - dp(1.8f),
@@ -223,7 +228,6 @@ class KukoAvatarView @JvmOverloads constructor(
             )
             canvas.drawRoundRect(eyeRect, radius + dp(1.5f), radius + dp(1.5f), glowPaint)
 
-            // Crisp glowing Kuko eye
             eyeRect.set(
                 ex - eyeW * 0.5f,
                 cy - eyeH * 0.5f,

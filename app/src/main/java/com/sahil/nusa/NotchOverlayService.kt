@@ -36,6 +36,7 @@ class NotchOverlayService : Service() {
 
     enum class MascotState {
         IDLE,
+        EXPANDED_DASHBOARD,
         HAPPY_STUDY,
         YOUTUBE_PROMPT,
         WATCHFUL,
@@ -48,6 +49,7 @@ class NotchOverlayService : Service() {
         const val ACTION_MANUAL_FOCUS_START = "com.sahil.nusa.ACTION_MANUAL_FOCUS_START"
         const val ACTION_MANUAL_FOCUS_STOP = "com.sahil.nusa.ACTION_MANUAL_FOCUS_STOP"
         const val ACTION_REFRESH_OVERLAY = "com.sahil.nusa.ACTION_REFRESH_OVERLAY"
+        const val ACTION_REFRESH_SETTINGS = "com.sahil.nusa.ACTION_REFRESH_SETTINGS"
         const val EXTRA_PACKAGE_NAME = "extra_package_name"
 
         private const val CHANNEL_ID = "nusa_overlay_channel"
@@ -74,6 +76,11 @@ class NotchOverlayService : Service() {
     private lateinit var llExpandedBody: LinearLayout
     private lateinit var tvMessage: TextView
     private lateinit var tvSubMessage: TextView
+    private lateinit var llDashboardPanel: LinearLayout
+    private lateinit var tvDockStats: TextView
+    private lateinit var tvDockTasks: TextView
+    private lateinit var btnOpenApp: TextView
+    private lateinit var btnCollapseDock: TextView
     private lateinit var llYoutubeButtons: LinearLayout
     private lateinit var btnLecture: TextView
     private lateinit var btnOther: TextView
@@ -81,6 +88,7 @@ class NotchOverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var currentState = MascotState.IDLE
     private var currentPackage = ""
+    private var currentAppSessionSeconds = 0L
 
     private var youtubeLectureMuted = false
     private var isTrackingDistraction = false
@@ -120,6 +128,7 @@ class NotchOverlayService : Service() {
         createNotificationChannel()
         startForegroundCompat()
         setupOverlayView()
+        applyDockSettings(animateSize = false)
         transitionToState(MascotState.IDLE, animate = false)
         handler.postDelayed(tickerRunnable, 1000L)
     }
@@ -146,6 +155,12 @@ class NotchOverlayService : Service() {
             }
             ACTION_REFRESH_OVERLAY -> {
                 updateIdleText()
+                if (currentState == MascotState.EXPANDED_DASHBOARD) {
+                    updateExpandedDashboardContent()
+                }
+            }
+            ACTION_REFRESH_SETTINGS -> {
+                applyDockSettings(animateSize = true)
             }
         }
         return START_STICKY
@@ -189,7 +204,7 @@ class NotchOverlayService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("Nusa Focus Active")
-            .setContentText("Monitoring study focus & PW Tracker 360")
+            .setContentText("Monitoring apps & PW Tracker 360")
             .setContentIntent(openAppIntent)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -212,6 +227,11 @@ class NotchOverlayService : Service() {
         llExpandedBody = pillRoot.findViewById(R.id.llExpandedBody)
         tvMessage = pillRoot.findViewById(R.id.tvMessage)
         tvSubMessage = pillRoot.findViewById(R.id.tvSubMessage)
+        llDashboardPanel = pillRoot.findViewById(R.id.llDashboardPanel)
+        tvDockStats = pillRoot.findViewById(R.id.tvDockStats)
+        tvDockTasks = pillRoot.findViewById(R.id.tvDockTasks)
+        btnOpenApp = pillRoot.findViewById(R.id.btnOpenApp)
+        btnCollapseDock = pillRoot.findViewById(R.id.btnCollapseDock)
         llYoutubeButtons = pillRoot.findViewById(R.id.llYoutubeButtons)
         btnLecture = pillRoot.findViewById(R.id.btnLecture)
         btnOther = pillRoot.findViewById(R.id.btnOther)
@@ -230,12 +250,27 @@ class NotchOverlayService : Service() {
             startDistractionEscalation("YT")
         }
 
+        btnOpenApp.setOnClickListener {
+            transitionToState(if (isTrackingDistraction) MascotState.WATCHFUL else MascotState.IDLE)
+            val launchIntent = Intent(this, MainActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(launchIntent)
+        }
+
+        btnCollapseDock.setOnClickListener {
+            transitionToState(if (isTrackingDistraction) MascotState.WATCHFUL else MascotState.IDLE)
+        }
+
         pillRoot.setOnClickListener {
-            if (currentState == MascotState.IDLE) {
-                val launchIntent = Intent(this, MainActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                startActivity(launchIntent)
+            when (currentState) {
+                MascotState.IDLE,
+                MascotState.WATCHFUL,
+                MascotState.HAPPY_STUDY -> transitionToState(MascotState.EXPANDED_DASHBOARD)
+                MascotState.EXPANDED_DASHBOARD -> transitionToState(
+                    if (isTrackingDistraction) MascotState.WATCHFUL else MascotState.IDLE
+                )
+                else -> Unit
             }
         }
 
@@ -246,9 +281,10 @@ class NotchOverlayService : Service() {
             WindowManager.LayoutParams.TYPE_PHONE
         }
 
+        val dock = taskStorage.getDockSettings()
         windowParams = WindowManager.LayoutParams(
-            dp(140),
-            dp(34),
+            dp(dock.idleWidthDp),
+            dp(dock.idleHeightDp),
             layoutFlag,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
@@ -256,14 +292,54 @@ class NotchOverlayService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(4)
+            x = dp(dock.xOffsetDp)
+            y = dp(dock.yOffsetDp)
         }
 
         windowManager.addView(pillRoot, windowParams)
     }
 
+    private fun applyDockSettings(animateSize: Boolean) {
+        if (!::pillRoot.isInitialized) return
+        val dock = taskStorage.getDockSettings()
+
+        kukoAvatar.setCustomAccentColor(parseColorSafe(dock.accentColorHex, "#7AD6FF"))
+
+        val bg = pillRoot.background.mutate() as? GradientDrawable
+        if (bg != null) {
+            val baseBg = parseColorSafe(dock.bgColorHex, "#0D1117")
+            val bgWithAlpha = Color.argb(
+                dock.bgAlpha.coerceIn(60, 255),
+                Color.red(baseBg),
+                Color.green(baseBg),
+                Color.blue(baseBg)
+            )
+            bg.setColor(bgWithAlpha)
+            bg.cornerRadius = dpFloat(dock.cornerRadiusDp.toFloat()).toFloat()
+            val borderColor = when (currentState) {
+                MascotState.HAPPY_STUDY -> Color.parseColor("#10B981")
+                MascotState.YOUTUBE_PROMPT, MascotState.ANNOYED_REMINDER -> Color.parseColor("#F59E0B")
+                MascotState.ANGRY_EGO_HIT -> Color.parseColor("#FF3B30")
+                else -> parseColorSafe(dock.borderColorHex, "#30363D")
+            }
+            bg.setStroke(dpFloat(dock.borderWidthDp), borderColor)
+            pillRoot.background = bg
+        }
+
+        windowParams.x = dp(dock.xOffsetDp)
+        windowParams.y = dp(dock.yOffsetDp)
+        if (currentState == MascotState.IDLE) {
+            animatePillSize(dp(dock.idleWidthDp), dp(dock.idleHeightDp), animateSize)
+            updateIdleText()
+        } else if (pillRoot.isAttachedToWindow) {
+            windowManager.updateViewLayout(pillRoot, windowParams)
+        }
+    }
+
     private fun handlePackageChange(pkg: String) {
+        if (pkg == currentPackage) return
         currentPackage = pkg
+        currentAppSessionSeconds = 0L
 
         if (pkg != YOUTUBE_PACKAGE) {
             handler.removeCallbacks(youtubePromptTimeoutRunnable)
@@ -309,8 +385,13 @@ class NotchOverlayService : Service() {
                 if (hadEarlyQuit) {
                     transitionToState(MascotState.HAPPY_STUDY, customMessage = "Good exit! 💪")
                     scheduleHappyCollapse()
-                } else if (currentState != MascotState.IDLE && currentState != MascotState.HAPPY_STUDY) {
+                } else if (currentState != MascotState.IDLE &&
+                    currentState != MascotState.HAPPY_STUDY &&
+                    currentState != MascotState.EXPANDED_DASHBOARD
+                ) {
                     transitionToState(MascotState.IDLE)
+                } else if (currentState == MascotState.IDLE) {
+                    updateIdleText()
                 }
             }
         }
@@ -338,15 +419,20 @@ class NotchOverlayService : Service() {
     }
 
     private fun onSecondTick() {
+        currentAppSessionSeconds++
+        if (currentPackage.isNotBlank()) {
+            taskStorage.addAppUsageSeconds(currentPackage, 1L)
+        }
+
         if (isTrackingDistraction) {
             distractionSeconds++
             taskStorage.addDistractionSeconds(1L)
 
             when {
                 distractionSeconds < 120L -> {
-                    if (currentState != MascotState.WATCHFUL) {
+                    if (currentState != MascotState.WATCHFUL && currentState != MascotState.EXPANDED_DASHBOARD) {
                         transitionToState(MascotState.WATCHFUL)
-                    } else {
+                    } else if (currentState == MascotState.WATCHFUL) {
                         tvCompactStatus.text = "$distractionAppLabel ${formatMMSS(distractionSeconds)}"
                     }
                 }
@@ -378,9 +464,11 @@ class NotchOverlayService : Service() {
                 taskStorage.isManualFocusActive()
             if (isStudying) {
                 taskStorage.addStudySeconds(1L)
-                if (currentState == MascotState.IDLE) {
-                    updateIdleText()
-                }
+            }
+            if (currentState == MascotState.IDLE) {
+                updateIdleText()
+            } else if (currentState == MascotState.EXPANDED_DASHBOARD) {
+                updateExpandedDashboardContent()
             }
         }
     }
@@ -395,48 +483,68 @@ class NotchOverlayService : Service() {
         handler.removeCallbacks(collapseHappyRunnable)
         stopBorderPulse()
 
+        val dock = taskStorage.getDockSettings()
+
         when (newState) {
             MascotState.IDLE -> {
                 updateIdleText()
                 llExpandedBody.visibility = View.GONE
+                llDashboardPanel.visibility = View.GONE
                 llYoutubeButtons.visibility = View.GONE
                 tvSubMessage.visibility = View.GONE
-                setPillStroke(Color.parseColor("#30363D"), 1.5f)
-                animatePillSize(dp(140), dp(34), animate)
+                setPillStroke(parseColorSafe(dock.borderColorHex, "#30363D"), dock.borderWidthDp)
+                animatePillSize(dp(dock.idleWidthDp), dp(dock.idleHeightDp), animate)
+            }
+            MascotState.EXPANDED_DASHBOARD -> {
+                tvCompactStatus.text = taskStorage.getHoursLeft()
+                llExpandedBody.visibility = View.VISIBLE
+                tvMessage.visibility = View.GONE
+                tvSubMessage.visibility = View.GONE
+                llYoutubeButtons.visibility = View.GONE
+                llDashboardPanel.visibility = View.VISIBLE
+                updateExpandedDashboardContent()
+                setPillStroke(parseColorSafe(dock.accentColorHex, "#7AD6FF"), 1.8f)
+                animatePillSize(dp(330), dp(228), animate)
             }
             MascotState.HAPPY_STUDY -> {
                 tvCompactStatus.text = customMessage ?: "Locked in! 💪"
                 llExpandedBody.visibility = View.GONE
+                llDashboardPanel.visibility = View.GONE
                 llYoutubeButtons.visibility = View.GONE
                 tvSubMessage.visibility = View.GONE
                 setPillStroke(Color.parseColor("#10B981"), 2f)
-                animatePillSize(dp(176), dp(38), animate)
+                animatePillSize(dp(180), dp(38), animate)
             }
             MascotState.YOUTUBE_PROMPT -> {
                 tvCompactStatus.text = "YouTube"
                 llExpandedBody.visibility = View.VISIBLE
+                tvMessage.visibility = View.VISIBLE
                 tvMessage.text = "Watching a lecture or scrolling?"
                 tvSubMessage.visibility = View.GONE
+                llDashboardPanel.visibility = View.GONE
                 llYoutubeButtons.visibility = View.VISIBLE
                 setPillStroke(Color.parseColor("#F59E0B"), 1.8f)
-                animatePillSize(dp(280), dp(88), animate)
+                animatePillSize(dp(280), dp(92), animate)
             }
             MascotState.WATCHFUL -> {
                 tvCompactStatus.text = "$distractionAppLabel ${formatMMSS(distractionSeconds)}"
                 llExpandedBody.visibility = View.GONE
+                llDashboardPanel.visibility = View.GONE
                 llYoutubeButtons.visibility = View.GONE
                 tvSubMessage.visibility = View.GONE
-                setPillStroke(Color.parseColor("#30363D"), 1.5f)
-                animatePillSize(dp(160), dp(34), animate)
+                setPillStroke(parseColorSafe(dock.borderColorHex, "#30363D"), dock.borderWidthDp)
+                animatePillSize(dp(166), dp(dock.idleHeightDp.coerceAtLeast(34)), animate)
             }
             MascotState.ANNOYED_REMINDER -> {
                 tvCompactStatus.text = "$distractionAppLabel ${formatMMSS(distractionSeconds)}"
                 llExpandedBody.visibility = View.VISIBLE
+                tvMessage.visibility = View.VISIBLE
+                llDashboardPanel.visibility = View.GONE
                 llYoutubeButtons.visibility = View.GONE
                 tvSubMessage.visibility = View.VISIBLE
                 updateAnnoyedContent()
                 setPillStroke(Color.parseColor("#F59E0B"), 2f)
-                animatePillSize(dp(320), dp(110), animate)
+                animatePillSize(dp(320), dp(116), animate)
             }
             MascotState.ANGRY_EGO_HIT -> {
                 if (!angryHitRecorded) {
@@ -446,23 +554,70 @@ class NotchOverlayService : Service() {
                 }
                 tvCompactStatus.text = "$distractionAppLabel ${formatMMSS(distractionSeconds)}"
                 llExpandedBody.visibility = View.VISIBLE
+                tvMessage.visibility = View.VISIBLE
+                llDashboardPanel.visibility = View.GONE
                 llYoutubeButtons.visibility = View.GONE
                 tvSubMessage.visibility = View.VISIBLE
                 updateAngryContent()
                 startBorderPulse()
-                animatePillSize(dp(340), dp(155), animate)
+                animatePillSize(dp(340), dp(156), animate)
+            }
+        }
+    }
+
+    private fun updateExpandedDashboardContent() {
+        val studyMin = taskStorage.getTodayStudySeconds() / 60
+        val distractMin = taskStorage.getTodayDistractionSeconds() / 60
+        val early = taskStorage.getEarlyQuits()
+        val angry = taskStorage.getAngryHits()
+        val total = early + angry
+        val score = if (total == 0) 100 else (early * 100) / total
+        tvDockStats.text = "Study: ${studyMin}m • Distract: ${distractMin}m • Score: $score%"
+
+        val tasks = taskStorage.getTasks()
+        tvDockTasks.text = if (tasks.isEmpty()) {
+            "No pending tasks synced. Open Nusa to sync PW Tracker 360."
+        } else {
+            tasks.take(4).joinToString("\n") { t ->
+                val tag = if (t.isOverdue) "OVERDUE" else t.tag
+                "• [$tag] ${t.subject}: ${t.title}"
             }
         }
     }
 
     private fun updateIdleText() {
+        val dock = taskStorage.getDockSettings()
+        if (dock.showCurrentApp && currentPackage.isNotBlank()) {
+            val appName = friendlyAppName(currentPackage)
+            tvCompactStatus.text = "$appName ${formatMMSS(currentAppSessionSeconds)}"
+            return
+        }
+
         val studySec = taskStorage.getTodayStudySeconds()
         val focusPrefix = if (taskStorage.isManualFocusActive()) "Focus" else "Nusa"
         tvCompactStatus.text = if (studySec >= 60) {
-            val mins = studySec / 60
-            "$focusPrefix ${mins}m"
+            "$focusPrefix ${studySec / 60}m"
         } else {
             focusPrefix
+        }
+    }
+
+    private fun friendlyAppName(pkg: String): String {
+        return when (pkg) {
+            PW_PACKAGE -> "PW"
+            YOUTUBE_PACKAGE -> "YT"
+            INSTAGRAM_PACKAGE -> "Insta"
+            SNAPCHAT_PACKAGE -> "Snap"
+            REDDIT_PACKAGE -> "Reddit"
+            packageName -> "Nusa"
+            else -> {
+                try {
+                    val info = packageManager.getApplicationInfo(pkg, 0)
+                    packageManager.getApplicationLabel(info).toString().take(8)
+                } catch (_: Exception) {
+                    pkg.substringAfterLast('.').take(8)
+                }
+            }
         }
     }
 
@@ -518,9 +673,9 @@ class NotchOverlayService : Service() {
         val startWidth = windowParams.width
         val startHeight = windowParams.height
         sizeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 320L
+            duration = 300L
             interpolator = if (targetWidth > startWidth) {
-                OvershootInterpolator(0.85f)
+                OvershootInterpolator(0.8f)
             } else {
                 DecelerateInterpolator()
             }
@@ -574,6 +729,14 @@ class NotchOverlayService : Service() {
         }
         val pattern = longArrayOf(0, 180, 90, 260)
         vibrator.vibrate(VibrationEffect.createWaveform(pattern, -1))
+    }
+
+    private fun parseColorSafe(hex: String, fallback: String): Int {
+        return try {
+            Color.parseColor(hex)
+        } catch (_: Exception) {
+            Color.parseColor(fallback)
+        }
     }
 
     private fun formatMMSS(totalSeconds: Long): String {

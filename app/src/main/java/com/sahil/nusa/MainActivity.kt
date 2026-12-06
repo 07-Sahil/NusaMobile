@@ -36,10 +36,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvOverlayStatus: TextView
     private lateinit var btnToggleOverlay: Button
     private lateinit var btnManualFocus: Button
+    private lateinit var btnDockSettings: Button
     private lateinit var tvStudyTime: TextView
     private lateinit var tvDistractionTime: TextView
     private lateinit var tvSelfControlScore: TextView
     private lateinit var tvScoreDetail: TextView
+    private lateinit var tvEmptyAppUsage: TextView
+    private lateinit var llAppUsageContainer: LinearLayout
     private lateinit var tvHoursLeft: TextView
     private lateinit var btnOpenTracker: Button
     private lateinit var btnAddManualTask: Button
@@ -61,6 +64,8 @@ class MainActivity : AppCompatActivity() {
     private val uiRefreshRunnable = object : Runnable {
         override fun run() {
             refreshDashboardStats()
+            refreshOverlayStatus()
+            renderAppUsage()
             uiHandler.postDelayed(this, 1000L)
         }
     }
@@ -79,10 +84,13 @@ class MainActivity : AppCompatActivity() {
         tvOverlayStatus = findViewById(R.id.tvOverlayStatus)
         btnToggleOverlay = findViewById(R.id.btnToggleOverlay)
         btnManualFocus = findViewById(R.id.btnManualFocus)
+        btnDockSettings = findViewById(R.id.btnDockSettings)
         tvStudyTime = findViewById(R.id.tvStudyTime)
         tvDistractionTime = findViewById(R.id.tvDistractionTime)
         tvSelfControlScore = findViewById(R.id.tvSelfControlScore)
         tvScoreDetail = findViewById(R.id.tvScoreDetail)
+        tvEmptyAppUsage = findViewById(R.id.tvEmptyAppUsage)
+        llAppUsageContainer = findViewById(R.id.llAppUsageContainer)
         tvHoursLeft = findViewById(R.id.tvHoursLeft)
         btnOpenTracker = findViewById(R.id.btnOpenTracker)
         btnAddManualTask = findViewById(R.id.btnAddManualTask)
@@ -130,6 +138,10 @@ class MainActivity : AppCompatActivity() {
             refreshManualFocusButton()
         }
 
+        btnDockSettings.setOnClickListener {
+            startActivity(Intent(this, DockSettingsActivity::class.java))
+        }
+
         btnOpenTracker.setOnClickListener {
             startActivity(Intent(this, TrackerWebViewActivity::class.java))
         }
@@ -173,6 +185,7 @@ class MainActivity : AppCompatActivity() {
         refreshOverlayStatus()
         refreshManualFocusButton()
         refreshDashboardStats()
+        renderAppUsage()
         renderTasksList()
         tvTrackerUrl.text = taskStorage.getTrackerUrl()
         uiHandler.postDelayed(uiRefreshRunnable, 1000L)
@@ -206,20 +219,22 @@ class MainActivity : AppCompatActivity() {
         if (NotchOverlayService.isRunning) {
             tvOverlayStatus.text = "● Overlay Active"
             tvOverlayStatus.setTextColor(Color.parseColor("#10B981"))
-            btnToggleOverlay.text = "Stop Notch Pill"
-            btnToggleOverlay.backgroundTintList = ContextCompat.getColorStateList(this, android.R.color.holo_red_dark)
+            btnToggleOverlay.text = "Stop Pill"
+            btnToggleOverlay.backgroundTintList =
+                ContextCompat.getColorStateList(this, android.R.color.holo_red_dark)
         } else {
             tvOverlayStatus.text = "○ Overlay Stopped"
             tvOverlayStatus.setTextColor(Color.parseColor("#8B949E"))
-            btnToggleOverlay.text = "Start Notch Pill"
-            btnToggleOverlay.setBackgroundColor(Color.parseColor("#10B981"))
+            btnToggleOverlay.text = "Start Pill"
+            btnToggleOverlay.backgroundTintList =
+                android.content.res.ColorStateList.valueOf(Color.parseColor("#10B981"))
         }
     }
 
     private fun refreshManualFocusButton() {
         val active = taskStorage.isManualFocusActive()
-        btnManualFocus.text = if (active) "Focus Mode: ON" else "Focus Mode: OFF"
-        btnManualFocus.setBackgroundColor(
+        btnManualFocus.text = if (active) "Focus: ON" else "Focus: OFF"
+        btnManualFocus.backgroundTintList = android.content.res.ColorStateList.valueOf(
             Color.parseColor(if (active) "#1F6FEB" else "#21262D")
         )
     }
@@ -237,6 +252,53 @@ class MainActivity : AppCompatActivity() {
         val scorePct = if (totalAttempts == 0) 100 else ((earlyQuits * 100) / totalAttempts)
         tvSelfControlScore.text = "${scorePct}%"
         tvScoreDetail.text = "Early quits (<5m): $earlyQuits  •  Angry hits (5m+): $angryHits"
+    }
+
+    private fun renderAppUsage() {
+        val usage = taskStorage.getTodayAppUsage().take(6)
+        llAppUsageContainer.removeAllViews()
+        if (usage.isEmpty()) {
+            tvEmptyAppUsage.visibility = View.VISIBLE
+            return
+        }
+        tvEmptyAppUsage.visibility = View.GONE
+        usage.forEach { (pkg, secs) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(4, 8, 4, 8)
+            }
+            val tvName = TextView(this).apply {
+                text = resolveAppLabel(pkg)
+                textSize = 13f
+                setTextColor(Color.parseColor("#F0F6FC"))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val tvTime = TextView(this).apply {
+                text = formatDuration(secs)
+                textSize = 12.5f
+                setTextColor(Color.parseColor("#7AD6FF"))
+            }
+            row.addView(tvName)
+            row.addView(tvTime)
+            llAppUsageContainer.addView(row)
+        }
+    }
+
+    private fun resolveAppLabel(pkg: String): String {
+        return when (pkg) {
+            "com.instagram.android" -> "Instagram"
+            "com.google.android.youtube" -> "YouTube"
+            "xyz.penpencil.physicswalabatch" -> "Physics Wallah"
+            "com.snapchat.android" -> "Snapchat"
+            "com.reddit.frontpage" -> "Reddit"
+            packageName -> "Nusa Mobile"
+            else -> try {
+                val info = packageManager.getApplicationInfo(pkg, 0)
+                packageManager.getApplicationLabel(info).toString()
+            } catch (_: Exception) {
+                pkg.substringAfterLast('.')
+            }
+        }
     }
 
     private fun renderTasksList() {

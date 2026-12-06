@@ -8,7 +8,7 @@ import android.view.accessibility.AccessibilityEvent
 
 class NusaAccessibilityService : AccessibilityService() {
 
-    private var lastForegroundPackage: String = ""
+    private var lastSentPackage: String = ""
 
     private val ignoredPackages = setOf(
         "com.android.systemui",
@@ -16,16 +16,34 @@ class NusaAccessibilityService : AccessibilityService() {
         "com.xiaomi.misettings",
         "com.google.android.inputmethod.latin",
         "com.android.inputmethod.latin",
-        "com.miui.securitycenter"
+        "com.miui.securitycenter",
+        "com.android.permissioncontroller"
     )
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        val pkg = event.packageName?.toString() ?: return
-        if (pkg.isBlank() || pkg in ignoredPackages) return
-        if (pkg == lastForegroundPackage) return
+        if (event == null) return
+        val type = event.eventType
+        if (type != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+            type != AccessibilityEvent.TYPE_WINDOWS_CHANGED
+        ) {
+            return
+        }
 
-        lastForegroundPackage = pkg
+        val eventPkg = event.packageName?.toString()
+        val rootPkg = try {
+            rootInActiveWindow?.packageName?.toString()
+        } catch (_: Exception) {
+            null
+        }
+
+        val pkg = when {
+            !rootPkg.isNullOrBlank() && rootPkg !in ignoredPackages -> rootPkg
+            !eventPkg.isNullOrBlank() && eventPkg !in ignoredPackages -> eventPkg
+            else -> return
+        }
+
+        if (pkg == lastSentPackage && NotchOverlayService.isRunning) return
+        lastSentPackage = pkg
 
         if (Settings.canDrawOverlays(this)) {
             val intent = Intent(this, NotchOverlayService::class.java).apply {

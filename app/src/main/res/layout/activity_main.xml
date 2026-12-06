@@ -31,7 +31,7 @@
                     android:layout_weight="1"
                     android:text="Nusa Mobile"
                     android:textColor="#F0F6FC"
-                    android:textSize="22sp"
+                    android:textSize="21sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -48,9 +48,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Notch Focus &amp; PW Tracker 360 Accountability"
+                android:text="Kuko Notch Focus &amp; PW Tracker 360"
                 android:textColor="#8B949E"
-                android:textSize="13sp" />
+                android:textSize="12.5sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -61,29 +61,65 @@
                 <Button
                     android:id="@+id/btnToggleOverlay"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:backgroundTint="#10B981"
-                    android:text="Start Notch Pill"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minHeight="44dp"
+                    android:paddingStart="10dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="Start Pill"
                     android:textAllCaps="false"
                     android:textColor="#0D1117"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
 
                 <Button
                     android:id="@+id/btnManualFocus"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
                     android:backgroundTint="#21262D"
-                    android:text="Focus Mode: OFF"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minHeight="44dp"
+                    android:paddingStart="10dp"
+                    android:paddingTop="10dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="Focus: OFF"
                     android:textAllCaps="false"
                     android:textColor="#F0F6FC"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btnDockSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="#21262D"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:maxLines="1"
+                android:minHeight="42dp"
+                android:paddingStart="12dp"
+                android:paddingTop="9dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="9dp"
+                android:text="⚙ Dock Placement, Size &amp; Color Settings"
+                android:textAllCaps="false"
+                android:textColor="#7AD6FF"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- Today's Study vs Distraction Stats -->
@@ -120,9 +156,9 @@
                         android:id="@+id/tvStudyTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0m"
+                        android:text="0s"
                         android:textColor="#10B981"
-                        android:textSize="20sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -144,9 +180,9 @@
                         android:id="@+id/tvDistractionTime"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="0m"
+                        android:text="0s"
                         android:textColor="#F59E0B"
-                        android:textSize="20sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -170,7 +206,7 @@
                         android:layout_height="wrap_content"
                         android:text="100%"
                         android:textColor="#58A6FF"
-                        android:textSize="20sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -191,6 +227,40 @@
                 android:text="Early quits (&lt;5m): 0  •  Angry hits (5m+): 0"
                 android:textColor="#8B949E"
                 android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- App Time Tracker Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="APP TIME TRACKED TODAY"
+                android:textColor="#8B949E"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvEmptyAppUsage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Open any app with the Notch Pill active to see live time spent."
+                android:textColor="#8B949E"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/llAppUsageContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
         </LinearLayout>
 
         <!-- PW Tracker 360 Tasks Card -->
@@ -223,7 +293,7 @@
                     android:layout_height="wrap_content"
                     android:text="16h 48m left"
                     android:textColor="#F59E0B"
-                    android:textSize="12sp"
+                    android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -236,23 +306,39 @@
                 <Button
                     android:id="@+id/btnOpenTracker"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
-                    android:layout_weight="2"
+                    android:layout_weight="1.8"
                     android:backgroundTint="#1F6FEB"
-                    android:text="Sync PW Tracker 360"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minHeight="42dp"
+                    android:paddingStart="10dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="9dp"
+                    android:text="Sync Tracker"
                     android:textAllCaps="false"
                     android:textColor="#FFFFFF"
-                    android:textSize="12.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <Button
                     android:id="@+id/btnAddManualTask"
                     android:layout_width="0dp"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:backgroundTint="#21262D"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minHeight="42dp"
+                    android:paddingStart="8dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="9dp"
                     android:text="+ Task"
                     android:textAllCaps="false"
                     android:textColor="#F0F6FC"
@@ -261,8 +347,16 @@
                 <Button
                     android:id="@+id/btnRawDebugMain"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
+                    android:layout_height="wrap_content"
                     android:backgroundTint="#21262D"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:minHeight="42dp"
+                    android:paddingStart="12dp"
+                    android:paddingTop="9dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="9dp"
                     android:text="Raw"
                     android:textAllCaps="false"
                     android:textColor="#8B949E"
@@ -274,7 +368,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="No pending tasks synced yet. Tap Sync PW Tracker 360 or + Task."
+                android:text="No pending tasks synced yet. Tap Sync Tracker or + Task."
                 android:textColor="#8B949E"
                 android:textSize="12.5sp" />
 
@@ -360,7 +454,6 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <!-- Permission 1: Overlay -->
             <LinearLayout
                 android:id="@+id/rowOverlayPerm"
                 android:layout_width="match_parent"
@@ -387,7 +480,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Permission 2: Accessibility -->
             <LinearLayout
                 android:id="@+id/rowAccessibilityPerm"
                 android:layout_width="match_parent"
@@ -413,7 +505,6 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Permission 3: Battery Optimization -->
             <LinearLayout
                 android:id="@+id/rowBatteryPerm"
                 android:layout_width="match_parent"

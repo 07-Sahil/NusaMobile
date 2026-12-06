@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/pillRoot"
-    android:layout_width="140dp"
+    android:layout_width="148dp"
     android:layout_height="34dp"
     android:background="@drawable/bg_notch_pill"
     android:gravity="center_horizontal"
@@ -42,12 +42,12 @@
 
     </LinearLayout>
 
-    <!-- Expanded Body (YouTube Prompt, Annoyed Reminder, Angry Ego-Hit) -->
+    <!-- Expanded Body (YouTube Prompt, Annoyed Reminder, Angry Ego-Hit, Tap Dashboard) -->
     <LinearLayout
         android:id="@+id/llExpandedBody"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="5dp"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:visibility="gone">
@@ -77,6 +77,71 @@
             android:textColor="#8B949E"
             android:textSize="10.5sp"
             android:visibility="gone" />
+
+        <!-- Interactive Tap-to-Expand Mini Dashboard -->
+        <LinearLayout
+            android:id="@+id/llDashboardPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvDockStats"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="Study: 0m • Distract: 0m • 100%"
+                android:textColor="#10B981"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDockTasks"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:lineSpacingExtra="2dp"
+                android:maxLines="5"
+                android:text="No pending tasks."
+                android:textColor="#E6EDF3"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnOpenApp"
+                    android:layout_width="0dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="#1F6FEB"
+                    android:gravity="center"
+                    android:text="Open Nusa"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnCollapseDock"
+                    android:layout_width="0dp"
+                    android:layout_height="28dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="#30363D"
+                    android:gravity="center"
+                    android:text="Collapse"
+                    android:textColor="#F0F6FC"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
         <!-- YouTube Prompt Action Buttons -->
         <LinearLayout
