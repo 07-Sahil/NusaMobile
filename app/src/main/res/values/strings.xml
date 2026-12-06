@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nusa</string>
+    <string name="accessibility_service_label">Nusa Focus Monitor</string>
+    <string name="accessibility_service_description">Monitors active foreground apps (YouTube, Instagram, Physics Wallah) to trigger Nusa notch accountability reminders without reading screen content.</string>
+</resources>

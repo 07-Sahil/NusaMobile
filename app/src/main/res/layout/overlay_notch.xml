@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/pillRoot"
+    android:layout_width="140dp"
+    android:layout_height="34dp"
+    android:background="@drawable/bg_notch_pill"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="5dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="6dp">
+
+    <!-- Compact Top Row (Always visible around the notch) -->
+    <LinearLayout
+        android:id="@+id/llCompactRow"
+        android:layout_width="match_parent"
+        android:layout_height="22dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.sahil.nusa.KukoAvatarView
+            android:id="@+id/kukoAvatar"
+            android:layout_width="34dp"
+            android:layout_height="20dp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvCompactStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Nusa"
+            android:textColor="#F0F6FC"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+    <!-- Expanded Body (YouTube Prompt, Annoyed Reminder, Angry Ego-Hit) -->
+    <LinearLayout
+        android:id="@+id/llExpandedBody"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:lineSpacingExtra="2dp"
+            android:maxLines="4"
+            android:text="Watching a lecture or scrolling?"
+            android:textColor="#F0F6FC"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvSubMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text=""
+            android:textColor="#8B949E"
+            android:textSize="10.5sp"
+            android:visibility="gone" />
+
+        <!-- YouTube Prompt Action Buttons -->
+        <LinearLayout
+            android:id="@+id/llYoutubeButtons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/btnLecture"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="#1F6FEB"
+                android:gravity="center"
+                android:text="📚 Lecture"
+                android:textColor="#FFFFFF"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnOther"
+                android:layout_width="0dp"
+                android:layout_height="28dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="#30363D"
+                android:gravity="center"
+                android:text="🎬 Other"
+                android:textColor="#F0F6FC"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>
